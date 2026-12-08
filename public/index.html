@@ -15,7 +15,7 @@ h1{font-family:Georgia,serif;letter-spacing:.09em;font-size:clamp(3.3rem,10vw,6.
 .subtitle{max-width:500px;margin:0 auto;color:var(--muted);line-height:1.6}
 .panel{border:1px solid var(--line);background:linear-gradient(155deg,#10291b,#091610);border-radius:14px;padding:24px;margin:24px 0;box-shadow:0 20px 45px #02080455}
 .panel h2{margin-top:0;font:normal 1.65rem Georgia,serif}
-input,button{font:inherit}
+input,button,select{font:inherit}
 input{width:100%;padding:13px;margin:9px 0 14px;background:#08180f;border:1px solid #5f8069;color:#f0fff3;border-radius:8px}
 button{border:1px solid #75957b;background:linear-gradient(135deg,#2a5137,#152e20);color:#e7f9eb;border-radius:8px;cursor:pointer;padding:12px 16px;font-weight:650;transition:filter .15s,transform .15s}
 button:hover:not(:disabled){filter:brightness(1.18)}
@@ -37,6 +37,11 @@ button:focus-visible,input:focus-visible{outline:3px solid #e1bc6c;outline-offse
 .progress{height:8px;border-radius:20px;background:#1e3a2a;overflow:hidden;margin-top:10px}
 #bar{height:100%;background:linear-gradient(90deg,#609e70,#d5c27d);width:0;transition:width .25s}
 .hidden,[hidden]{display:none!important}
+#languageGate{max-width:590px;margin:30px auto;text-align:center}
+#languageGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:22px 0}
+.language-choice{min-height:61px;background:linear-gradient(130deg,#264633,#0d2118);border:1px solid #749d7c}
+.language-choice:hover{border-color:var(--gold)}
+#changeLanguage{position:fixed;bottom:15px;right:15px;z-index:3;border:1px solid #a7bdab;background:#10291f;padding:9px 13px;font-size:.84rem;box-shadow:0 4px 14px #0008}
 #results{padding-top:12px}
 .results-line{padding:12px;border:1px solid #6c653b;border-radius:7px;margin:8px 0;color:#f6e0a5}
 footer{text-align:center;color:#879e8c;font-size:.8rem;margin-top:32px}
@@ -50,46 +55,94 @@ a{color:#badebf}
 <header>
 <div class="eyebrow">Latverian Cinema Directive</div>
 <h1>DOOMSDAY</h1>
-<p class="subtitle">Sixteen sealed tickets. Three chosen contenders. Your fate awaits the command of Doom.</p>
+<p class="subtitle" id="subtitle">Sixteen sealed tickets. Three chosen contenders. Your fate awaits the command of Doom.</p>
 </header>
+<section id="languageGate" class="panel">
+<div class="eyebrow">TRANSMISSION INITIALIZATION</div>
+<h2>SELECT YOUR LANGUAGE</h2>
+<p class="meta">Choose your language to enter the chamber.</p>
+<div id="languageGrid" aria-label="Choose a language">
+<button type="button" class="language-choice" data-lang="en">English</button>
+<button type="button" class="language-choice" data-lang="es">Español</button>
+<button type="button" class="language-choice" data-lang="fr">Français</button>
+<button type="button" class="language-choice" data-lang="pt">Português</button>
+<button type="button" class="language-choice" data-lang="de">Deutsch</button>
+<button type="button" class="language-choice" data-lang="it">Italiano</button>
+<button type="button" class="language-choice" data-lang="ja">日本語</button>
+</div>
+</section>
+<button id="changeLanguage" type="button" hidden>Language / Idioma</button>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 <section id="hostLogin" class="panel" hidden>
-<h2>Host authentication</h2>
-<p class="meta">Enter your private administrator code. This page is for the host only.</p>
+<h2 id="hostTitle">Host authentication</h2>
+<p class="meta" id="hostDesc">Enter your private administrator code. This page is for the host only.</p>
 <input type="password" id="password" autocomplete="current-password" placeholder="Private host password">
 <button id="loginBtn" class="primary">Enter command centre</button>
 </section>
 <section id="contest" class="panel" hidden>
 <div class="row" style="justify-content:space-between"><h2 id="heading">Choose your ticket</h2><span id="phase" class="eyebrow"></span></div>
 <p id="count" class="meta"></p><div class="progress"><div id="bar"></div></div>
-<div id="entry"><label for="name">Your name</label><input id="name" maxlength="40" autocomplete="name" placeholder="Enter your name"></div>
+<div id="entry"><label for="name" id="nameLabel">Your name</label><input id="name" maxlength="40" autocomplete="name" placeholder="Enter your name"></div>
 <div id="grid"></div>
 <p id="notice" class="status"></p>
 <div id="hostActions" hidden>
-<p class="meta">Only you can close registration. At least three participants must have claimed tickets.</p>
+<p class="meta" id="hostInstructions">Only you can close registration. At least three participants must have claimed tickets.</p>
 <div class="row"><button id="lockBtn" class="danger">Activate lockdown</button><button id="revealBtn" class="primary" hidden>Privately reveal winners</button></div>
-<div id="results" hidden><h2>The three chosen</h2><div id="winnerRows"></div><p class="meta">These results are visible only to authenticated host requests. Announce them yourself.</p></div>
+<div id="results" hidden><h2 id="resultsHeading">The three chosen</h2><div id="winnerRows"></div><p class="meta" id="resultNote">These results are visible only to authenticated host requests. Announce them yourself.</p></div>
 </div>
 </section>
-<footer>Unofficial fan giveaway • No purchase necessary <span id="hostLink">• <a href="/?host=1">Host access</a></span></footer>
+<footer><span id="disclaimer">Unofficial fan giveaway • No purchase necessary</span> <span id="hostLink">• <a id="hostAnchor" href="/?host=1">Host access</a></span></footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const isHost=new URLSearchParams(location.search).has('host');
 let host='',state=null,pending=false;
-if(isHost){$('hostLogin').hidden=false;$('hostLink').hidden=true}else{refresh()}
+let language=null;
+const L={
+en:{subtitle:"Sixteen sealed tickets. Three chosen contenders. Your fate awaits the command of Doom.",hostTitle:"Host authentication",hostDesc:"Enter your private administrator code. This page is for the host only.",passPlaceholder:"Private host password",loginBtn:"Enter command centre",choose:"Choose your ticket",panel:"DOOM'S CONTROL PANEL",sealed:"YOUR FATE IS SEALED",open:"REGISTRATION OPEN",full:"FULL",locked:"LOCKDOWN",count:"{n} of 16 tickets claimed",nameLabel:"Your name",namePlaceholder:"Enter your name",available:"AVAILABLE",mine:"YOUR TICKET",winner:"WINNER",noticeOpen:"Choose one available ticket. Your selection is final.",noticeSealed:"Your ticket is secured. Only the host will announce the winners.",noticeLocked:"Selection has closed. Await the host's official announcement.",hostInstructions:"Only you can close registration. At least three participants must have claimed tickets.",lockBtn:"Activate lockdown",revealBtn:"Privately reveal winners",resultsHeading:"The three chosen",resultNote:"These results are visible only to authenticated host requests. Announce them yourself.",disclaimer:"Unofficial fan giveaway • No purchase necessary",hostAccess:"Host access",change:"Change language",missingName:"Enter your name before selecting a ticket.",confirmClaim:"Permanently claim ticket #{n} for {name}?",confirmLock:"Permanently close registration and randomly select three winners from claimed tickets?",confirmReveal:"Reveal the three winners privately to you?",enterPass:"Enter your host password.",invalidPass:"Invalid host password",badResponse:"Unexpected response from server",noConnect:"Unable to connect",ticket:"Ticket"},
+es:{subtitle:"Dieciséis boletos sellados. Tres elegidos. Tu destino aguarda la orden de Doom.",hostTitle:"Acceso del anfitrión",hostDesc:"Introduce tu contraseña privada de administrador. Esta sección es solo para el anfitrión.",passPlaceholder:"Contraseña privada",loginBtn:"Entrar al centro de control",choose:"Elige tu boleto",panel:"CENTRO DE CONTROL DE DOOM",sealed:"TU DESTINO ESTÁ SELLADO",open:"INSCRIPCIÓN ABIERTA",full:"COMPLETO",locked:"INSCRIPCIÓN CERRADA",count:"{n} de 16 boletos reclamados",nameLabel:"Tu nombre",namePlaceholder:"Escribe tu nombre",available:"DISPONIBLE",mine:"TU BOLETO",winner:"GANADOR",noticeOpen:"Elige un boleto disponible. Tu selección es definitiva.",noticeSealed:"Tu boleto está asegurado. Solo el anfitrión anunciará los ganadores.",noticeLocked:"La selección está cerrada. Espera el anuncio oficial del anfitrión.",hostInstructions:"Solo tú puedes cerrar las inscripciones. Deben participar al menos tres personas.",lockBtn:"Cerrar inscripciones",revealBtn:"Revelar ganadores en privado",resultsHeading:"Los tres elegidos",resultNote:"Solo el anfitrión autenticado puede ver estos resultados. Anúncialos personalmente.",disclaimer:"Sorteo no oficial • No es necesario comprar",hostAccess:"Acceso del anfitrión",change:"Cambiar idioma",missingName:"Escribe tu nombre antes de elegir un boleto.",confirmClaim:"¿Reclamar definitivamente el boleto #{n} para {name}?",confirmLock:"¿Cerrar las inscripciones definitivamente y elegir tres ganadores al azar entre los participantes?",confirmReveal:"¿Revelar los tres ganadores en privado?",enterPass:"Introduce tu contraseña de anfitrión.",invalidPass:"Contraseña incorrecta",badResponse:"Respuesta inesperada del servidor",noConnect:"No se pudo conectar",ticket:"Boleto"},
+fr:{subtitle:"Seize billets scellés. Trois élus. Votre destin attend l'ordre de Doom.",hostTitle:"Accès organisateur",hostDesc:"Saisissez votre mot de passe privé. Cette page est réservée à l'organisateur.",passPlaceholder:"Mot de passe privé",loginBtn:"Entrer au centre de contrôle",choose:"Choisissez votre billet",panel:"CENTRE DE CONTRÔLE DE DOOM",sealed:"VOTRE DESTIN EST SCELLÉ",open:"INSCRIPTIONS OUVERTES",full:"COMPLET",locked:"INSCRIPTIONS FERMÉES",count:"{n} billets réservés sur 16",nameLabel:"Votre nom",namePlaceholder:"Saisissez votre nom",available:"DISPONIBLE",mine:"VOTRE BILLET",winner:"GAGNANT",noticeOpen:"Choisissez un billet disponible. Votre choix est définitif.",noticeSealed:"Votre billet est réservé. Seul l'organisateur annoncera les gagnants.",noticeLocked:"La sélection est terminée. Attendez l'annonce officielle.",hostInstructions:"Vous seul pouvez fermer les inscriptions. Au moins trois participants sont nécessaires.",lockBtn:"Fermer les inscriptions",revealBtn:"Voir les gagnants en privé",resultsHeading:"Les trois élus",resultNote:"Ces résultats sont visibles uniquement par l'organisateur authentifié.",disclaimer:"Tirage non officiel • Aucun achat nécessaire",hostAccess:"Accès organisateur",change:"Changer de langue",missingName:"Saisissez votre nom avant de choisir.",confirmClaim:"Réserver définitivement le billet #{n} pour {name} ?",confirmLock:"Fermer les inscriptions et sélectionner trois gagnants au hasard ?",confirmReveal:"Afficher les gagnants en privé ?",enterPass:"Saisissez votre mot de passe.",invalidPass:"Mot de passe incorrect",badResponse:"Réponse inattendue du serveur",noConnect:"Connexion impossible",ticket:"Billet"},
+pt:{subtitle:"Dezesseis bilhetes selados. Três escolhidos. Seu destino aguarda a ordem de Doom.",hostTitle:"Acesso do anfitrião",hostDesc:"Digite sua senha privada. Esta área é exclusiva do anfitrião.",passPlaceholder:"Senha privada",loginBtn:"Entrar no centro de controle",choose:"Escolha seu bilhete",panel:"CENTRO DE CONTROLE DE DOOM",sealed:"SEU DESTINO ESTÁ SELADO",open:"INSCRIÇÕES ABERTAS",full:"LOTADO",locked:"INSCRIÇÕES ENCERRADAS",count:"{n} de 16 bilhetes escolhidos",nameLabel:"Seu nome",namePlaceholder:"Digite seu nome",available:"DISPONÍVEL",mine:"SEU BILHETE",winner:"VENCEDOR",noticeOpen:"Escolha um bilhete disponível. A escolha é definitiva.",noticeSealed:"Seu bilhete está garantido. Só o anfitrião anunciará os vencedores.",noticeLocked:"A seleção foi encerrada. Aguarde o anúncio oficial.",hostInstructions:"Somente você pode encerrar as inscrições. São necessários pelo menos três participantes.",lockBtn:"Encerrar inscrições",revealBtn:"Revelar vencedores em privado",resultsHeading:"Os três escolhidos",resultNote:"Apenas o anfitrião autenticado pode ver esses resultados.",disclaimer:"Sorteio não oficial • Nenhuma compra necessária",hostAccess:"Acesso do anfitrião",change:"Mudar idioma",missingName:"Digite seu nome antes de escolher.",confirmClaim:"Confirmar o bilhete #{n} para {name}?",confirmLock:"Encerrar inscrições e sortear três vencedores entre os participantes?",confirmReveal:"Revelar os três vencedores em privado?",enterPass:"Digite sua senha.",invalidPass:"Senha incorreta",badResponse:"Resposta inesperada do servidor",noConnect:"Não foi possível conectar",ticket:"Bilhete"},
+de:{subtitle:"Sechzehn versiegelte Lose. Drei Auserwählte. Dein Schicksal wartet auf Dooms Befehl.",hostTitle:"Gastgeber-Anmeldung",hostDesc:"Gib dein privates Administratorpasswort ein. Nur für den Gastgeber.",passPlaceholder:"Privates Passwort",loginBtn:"Kontrollzentrum betreten",choose:"Wähle dein Los",panel:"DOOMS KONTROLLZENTRUM",sealed:"DEIN SCHICKSAL IST BESIEGELT",open:"ANMELDUNG OFFEN",full:"VOLL",locked:"ANMELDUNG GESCHLOSSEN",count:"{n} von 16 Losen vergeben",nameLabel:"Dein Name",namePlaceholder:"Namen eingeben",available:"VERFÜGBAR",mine:"DEIN LOS",winner:"GEWINNER",noticeOpen:"Wähle ein verfügbares Los. Die Wahl ist endgültig.",noticeSealed:"Dein Los ist gesichert. Nur der Gastgeber verkündet die Gewinner.",noticeLocked:"Die Auswahl ist geschlossen. Warte auf die Bekanntgabe.",hostInstructions:"Nur du kannst die Anmeldung schließen. Mindestens drei Teilnehmer sind erforderlich.",lockBtn:"Anmeldung schließen",revealBtn:"Gewinner privat anzeigen",resultsHeading:"Die drei Auserwählten",resultNote:"Nur der authentifizierte Gastgeber kann diese Ergebnisse sehen.",disclaimer:"Inoffizielle Verlosung • Kein Kauf erforderlich",hostAccess:"Gastgeber-Zugang",change:"Sprache ändern",missingName:"Gib zuerst deinen Namen ein.",confirmClaim:"Los #{n} endgültig für {name} reservieren?",confirmLock:"Anmeldung dauerhaft schließen und drei Gewinner zufällig auswählen?",confirmReveal:"Die drei Gewinner privat anzeigen?",enterPass:"Passwort eingeben.",invalidPass:"Falsches Passwort",badResponse:"Unerwartete Serverantwort",noConnect:"Verbindung fehlgeschlagen",ticket:"Los"},
+it:{subtitle:"Sedici biglietti sigillati. Tre prescelti. Il tuo destino attende l'ordine di Doom.",hostTitle:"Accesso organizzatore",hostDesc:"Inserisci la password privata. Questa sezione è riservata all'organizzatore.",passPlaceholder:"Password privata",loginBtn:"Entra nel centro di controllo",choose:"Scegli il tuo biglietto",panel:"CENTRO DI CONTROLLO DI DOOM",sealed:"IL TUO DESTINO È SEGNATO",open:"ISCRIZIONI APERTE",full:"COMPLETO",locked:"ISCRIZIONI CHIUSE",count:"{n} biglietti scelti su 16",nameLabel:"Il tuo nome",namePlaceholder:"Inserisci il tuo nome",available:"DISPONIBILE",mine:"IL TUO BIGLIETTO",winner:"VINCITORE",noticeOpen:"Scegli un biglietto disponibile. La scelta è definitiva.",noticeSealed:"Il biglietto è assicurato. Solo l'organizzatore annuncerà i vincitori.",noticeLocked:"La selezione è chiusa. Attendi l'annuncio ufficiale.",hostInstructions:"Solo tu puoi chiudere le iscrizioni. Servono almeno tre partecipanti.",lockBtn:"Chiudi iscrizioni",revealBtn:"Mostra i vincitori in privato",resultsHeading:"I tre prescelti",resultNote:"Solo l'organizzatore autenticato può vedere questi risultati.",disclaimer:"Concorso non ufficiale • Nessun acquisto necessario",hostAccess:"Accesso organizzatore",change:"Cambia lingua",missingName:"Inserisci il nome prima di scegliere.",confirmClaim:"Assegnare definitivamente il biglietto #{n} a {name}?",confirmLock:"Chiudere le iscrizioni e scegliere casualmente tre vincitori?",confirmReveal:"Mostrare i tre vincitori in privato?",enterPass:"Inserisci la password.",invalidPass:"Password errata",badResponse:"Risposta inattesa del server",noConnect:"Connessione non riuscita",ticket:"Biglietto"},
+ja:{subtitle:"封印された16枚のチケット。選ばれるのは3人。運命はドゥームの命令を待つ。",hostTitle:"主催者ログイン",hostDesc:"管理者専用パスワードを入力してください。この画面は主催者専用です。",passPlaceholder:"管理者パスワード",loginBtn:"管理画面に入る",choose:"チケットを選択",panel:"ドゥーム管理画面",sealed:"運命は決まった",open:"受付中",full:"満員",locked:"受付終了",count:"16枚中{n}枚が選択済み",nameLabel:"お名前",namePlaceholder:"名前を入力",available:"選択可能",mine:"あなたのチケット",winner:"当選",noticeOpen:"空いているチケットを選んでください。選択後は変更できません。",noticeSealed:"チケットは確保されました。当選者は主催者のみが発表します。",noticeLocked:"受付は終了しました。主催者からの発表をお待ちください。",hostInstructions:"受付を終了できるのは主催者のみです。参加者が3人以上必要です。",lockBtn:"受付を終了",revealBtn:"当選者を非公開で確認",resultsHeading:"選ばれた3人",resultNote:"結果は認証された主催者だけが閲覧できます。",disclaimer:"非公式の抽選企画・購入不要",hostAccess:"主催者はこちら",change:"言語を変更",missingName:"チケットを選ぶ前に名前を入力してください。",confirmClaim:"{name}さんがチケット#{n}を確定しますか？",confirmLock:"受付を終了し、参加者から3人を無作為に選びますか？",confirmReveal:"当選者3人を非公開で表示しますか？",enterPass:"パスワードを入力してください。",invalidPass:"パスワードが違います",badResponse:"サーバーから予期しない応答がありました",noConnect:"接続できません",ticket:"チケット"}};
+function t(key,values={}){let value=(L[language]||L.en)[key]||L.en[key]||key;for(const [k,v] of Object.entries(values))value=value.replaceAll('{'+k+'}',String(v));return value}
+function translate(){
+  document.documentElement.lang=language;
+  $('subtitle').textContent=t('subtitle');
+  for(const id of ['hostTitle','hostDesc','loginBtn','nameLabel','hostInstructions','lockBtn','revealBtn','resultsHeading','resultNote','disclaimer'])$(id).textContent=t(id);
+  $('password').placeholder=t('passPlaceholder');
+  $('name').placeholder=t('namePlaceholder');
+  $('hostAnchor').textContent=t('hostAccess');
+  $('changeLanguage').textContent=t('change');
+  if(state)render(state);
+}
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{
+  language=b.dataset.lang;
+  $('languageGate').hidden=true;
+  $('changeLanguage').hidden=false;
+  translate();
+  if(isHost){$('hostLogin').hidden=false;$('hostLink').hidden=true}
+  else refresh();
+}));
+$('changeLanguage').onclick=()=>{
+  $('languageGate').hidden=false;
+  $('contest').hidden=true;$('hostLogin').hidden=true;
+  $('changeLanguage').hidden=true;
+  state=null;language=null;
+};
 async function request(action='status',other={}){
   const response=await fetch('/api/event',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({action,...other,...(isHost?{host}:{})})});
-  let body;try{body=await response.json()}catch{throw Error('Unexpected response from server')}
-  if(!response.ok)throw Error(body.error||'Unable to connect');
+  let body;try{body=await response.json()}catch{throw Error(t('badResponse'))}
+  if(!response.ok)throw Error(body.error||t('noConnect'));
   return body;
 }
 function render(d){
   state=d;$('contest').hidden=false;
   const claimed=d.claimed||[],mine=d.me?.ticket;
-  $('heading').textContent=isHost?'DOOM’S CONTROL PANEL':mine?'YOUR FATE IS SEALED':'CHOOSE YOUR TICKET';
-  $('phase').textContent=d.locked?'LOCKDOWN':claimed.length===16?'FULL':'REGISTRATION OPEN';
-  $('count').textContent=claimed.length+' of 16 tickets claimed';
+  $('heading').textContent=isHost?t('panel'):mine?t('sealed'):t('choose');
+  $('phase').textContent=d.locked?t('locked'):claimed.length===16?t('full'):t('open');
+  $('count').textContent=t('count',{n:claimed.length});
   $('bar').style.width=claimed.length/16*100+'%';
   $('entry').hidden=isHost||!!mine||d.locked||claimed.length===16;
   $('grid').replaceChildren();
@@ -100,12 +153,12 @@ function render(d){
     b.disabled=Boolean(isHost||mine||contestant||d.locked||claimed.length===16);
     const n=document.createElement('strong');n.textContent=String(number).padStart(2,'0');
     const label=document.createElement('span');
-    label.textContent=winning?'WINNER — '+contestant.name:contestant?(mine===number?'YOUR TICKET':contestant.name):'AVAILABLE';
+    label.textContent=winning?t('winner')+' — '+contestant.name:contestant?(mine===number?t('mine'):contestant.name):t('available');
     b.append(n,label);
     b.addEventListener('click',()=>claim(number));
     $('grid').append(b);
   }
-  $('notice').textContent=d.locked?'Selection has closed. Await the host’s official announcement.':mine?'Your ticket is secured. Only the host will announce the winners.':'Choose one available ticket. Your selection is final.';
+  $('notice').textContent=d.locked?t('noticeLocked'):mine?t('noticeSealed'):t('noticeOpen');
   $('hostActions').hidden=!isHost;
   $('lockBtn').hidden=!!d.locked;$('lockBtn').disabled=claimed.length<3;
   $('revealBtn').hidden=!d.locked||d.revealed;
@@ -114,7 +167,7 @@ function render(d){
   if(isHost&&d.revealed)for(const number of d.winners||[]){
     const p=claimed.find(x=>x.ticket===number);
     const item=document.createElement('div');item.className='results-line';
-    item.textContent='Ticket #'+String(number).padStart(2,'0')+' — '+(p?.name||'Unknown');
+    item.textContent=t('ticket')+' #'+String(number).padStart(2,'0')+' — '+(p?.name||'Unknown');
     $('winnerRows').append(item);
   }
 }
@@ -133,24 +186,24 @@ async function act(action,details={}){
 }
 function claim(ticket){
   const name=$('name').value.trim();
-  if(!name){$('status').textContent='Enter your name before selecting a ticket.';return}
-  if(!confirm('Permanently claim ticket #'+ticket+' for '+name+'?'))return;
+  if(!name){$('status').textContent=t('missingName');return}
+  if(!confirm(t('confirmClaim',{n:ticket,name})))return;
   act('claim',{ticket,name});
 }
 $('loginBtn').onclick=async()=>{
   host=$('password').value;
-  if(!host){$('status').textContent='Enter your host password.';return}
+  if(!host){$('status').textContent=t('enterPass');return}
   pending=true;
   try{
     const result=await request();
-    if(!result.host)throw Error('Invalid host password');
+    if(!result.host)throw Error(t('invalidPass'));
     $('hostLogin').hidden=true;
     render(result);$('status').textContent='';
   }catch(e){host='';$('status').textContent=e.message}finally{pending=false}
 };
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
-$('lockBtn').onclick=()=>{if(confirm('Permanently close registration and randomly select three winners from claimed tickets?'))act('lockdown')};
-$('revealBtn').onclick=()=>{if(confirm('Reveal the three winners privately to you?'))act('reveal')};
+$('lockBtn').onclick=()=>{if(confirm(t('confirmLock')))act('lockdown')};
+$('revealBtn').onclick=()=>{if(confirm(t('confirmReveal')))act('reveal')};
 setInterval(()=>{if(state&&!pending)refresh()},4000);
 </script>
 </body></html>
