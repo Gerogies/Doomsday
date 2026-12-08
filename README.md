@@ -1,1 +1,7 @@
-# roblox
+# Operation: Doomsday — deployment
+1. Create a Supabase project at https://supabase.com/dashboard. In SQL Editor run setup.sql once in a fresh project. It creates 16 private invitation codes and three concealed winning ticket numbers.
+2. Create a GitHub repository and upload the contents of this folder (not the enclosing folder). Import that repository into Vercel at https://vercel.com/new. Choose Other framework preset; no build command is needed. Set output directory to public if requested.
+3. In Vercel project environment variables set SUPABASE_URL (project URL), SUPABASE_SERVICE_ROLE_KEY (server-only legacy service_role key from Supabase API settings), and HOST_SECRET (a unique password at least 24 characters long). Never put these in HTML or commit them. Deploy/redeploy.
+4. Open your deployed URL with /?host=1 and enter HOST_SECRET. Copy each of the 16 private invite links and send one to each friend. Do not post the links publicly. Friends can reopen their own link to see their ticket.
+5. After all 16 claims, press Reveal. Clients poll every 3 seconds. Results are permanent. No reset button is included to avoid accidental rerolls. For a rehearsal use a separate database/project. If someone cannot attend, give their unused link to a replacement before they claim.
+Security: ticket claims and reveal serialize on the event row; unique ticket constraint prevents duplicate claims. Winning numbers are not returned until reveal. Database owner can inspect/modify results; this is not a cryptographically verifiable raffle. Keep administrator credentials private. No rate limiting beyond hosting defaults. Names are visible to invited participants. This is an unofficial fan project.
