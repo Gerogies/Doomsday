@@ -18,6 +18,7 @@ module.exports=async(req,res)=>{
     if(!url||!key)return res.status(503).json({error:'Database connection needs configuration'});
     const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
     const b=req.body||{},action=b.action||'status';
+    let newlyClaimedCode=null;
     const host=safeHost(process.env.HOST_SECRET||'',b.host);
     const code=/^[a-f0-9]{32}$/.test(cookie(req,'doom_entry'))?cookie(req,'doom_entry'):null;
     if(action==='lockdown'||action==='reveal'){
@@ -45,6 +46,7 @@ module.exports=async(req,res)=>{
         break;
       }
       if(!accepted)throw Error(lastError?.code==='23505'?'Ticket already taken; choose another.':lastError?.message||'Unable to claim ticket');
+      newlyClaimedCode=accepted;
       res.setHeader('Set-Cookie','doom_entry='+accepted+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=7776000');
     } else if(action!=='status')return res.status(400).json({error:'Unknown action'});
 
@@ -53,7 +55,7 @@ module.exports=async(req,res)=>{
       db.from('doom_event').select('locked,revealed,winners').eq('id',1).single()
     ]);
     if(p.error||e.error)throw Error('Database unavailable or schema not upgraded');
-    const me=code?p.data.find(x=>x.code===code):null;
+    const me=(newlyClaimedCode||code)?p.data.find(x=>x.code===(newlyClaimedCode||code)):null;
     return res.status(200).json({
       host,me:me&&me.ticket!==null?{name:me.name,ticket:me.ticket}:null,
       claimed:p.data.filter(x=>x.ticket!==null).map(x=>({name:x.name,ticket:x.ticket})),
